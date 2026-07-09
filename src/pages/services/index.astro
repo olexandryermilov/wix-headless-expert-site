@@ -1,0 +1,84 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ServiceCard from '../../components/ServiceCard.astro';
+import { listServices, type WixService } from '../../lib/bookings';
+import { categoriesV2 } from '@wix/bookings';
+
+let servicesList: WixService[] = [];
+try {
+  servicesList = await listServices();
+} catch (e) {
+  console.error('failed to load services', e);
+}
+
+// category bar — non-fatal, shown only when there is more than one category
+type Category = { _id?: string; name?: string | null };
+let categories: Category[] = [];
+try {
+  const { items } = await categoriesV2.queryCategories().find();
+  categories = (items ?? []) as Category[];
+} catch (e) {
+  console.error('failed to load categories', e);
+}
+
+const selected = Astro.url.searchParams.get('category') ?? '';
+const visible = selected
+  ? servicesList.filter((s) => s.category?._id === selected)
+  : servicesList;
+---
+
+<Layout>
+  <section class="section">
+    <div class="container">
+      <h1>Services</h1>
+      <p class="muted" style="max-width: 620px;">
+        Group workshops on Claude, Wix Headless and Base44, plus 1-on-1 consultancy hours.
+        Pick a service, choose a time, pay online — done.
+      </p>
+
+      {categories.length > 1 && (
+        <div class="category-bar">
+          <a href="/services" class:list={['pill-link', { on: !selected }]}>All</a>
+          {categories.map((c) => (
+            <a
+              href={`/services?category=${c._id}`}
+              class:list={['pill-link', { on: selected === c._id }]}
+            >
+              {c.name}
+            </a>
+          ))}
+        </div>
+      )}
+
+      {visible.length === 0 ? (
+        <div class="notice" style="margin-top: 2rem;">
+          No services to show right now. Try again in a moment or <a href="/contact">contact me</a> directly.
+        </div>
+      ) : (
+        <div class="grid grid-2" style="margin-top: 2rem;">
+          {visible.map((s) => <ServiceCard service={s} />)}
+        </div>
+      )}
+
+      <div class="card" style="margin-top: 2.5rem;">
+        <h3>Something custom?</h3>
+        <p class="muted">
+          Private team workshops, multi-hour consulting packs and project audits are invoiced directly —
+          pick one on the invoice page and pay online.
+        </p>
+        <a class="btn secondary" href="/invoice">Request an invoice</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .category-bar { display: flex; gap: 0.5rem; margin-top: 1.5rem; flex-wrap: wrap; }
+  .pill-link {
+    text-decoration: none; font-size: 0.9rem;
+    padding: 0.3rem 0.9rem; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--text-muted);
+  }
+  .pill-link:hover { color: var(--text); }
+  .pill-link.on { color: var(--text); border-color: var(--text-muted); background: var(--bg-raised); }
+</style>

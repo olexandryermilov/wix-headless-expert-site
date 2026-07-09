@@ -1,0 +1,38 @@
+---
+import { serviceSlug, serviceDuration, servicePrice, type WixService } from '../lib/bookings';
+import { formatPrice, formatDuration } from '../lib/format';
+import { site } from '../config/site';
+
+interface Props {
+  service: WixService;
+}
+
+const { service } = Astro.props;
+const slug = serviceSlug(service);
+const duration = serviceDuration(service);
+const price = servicePrice(service);
+
+// pick an accent by matching the service name to a pillar (fallback: wix blue)
+const pillar = site.pillars.find((p) => service.name?.toLowerCase().includes(p.key));
+const accent = pillar?.accent ?? 'var(--accent-2)';
+const kind = service.type === 'CLASS' ? 'Workshop' : '1-on-1';
+---
+
+<article class="card service-card" style={`--block-accent: ${accent}`}>
+  <div class="themed-block" style="min-height: 64px; margin-bottom: 1rem;">
+    <span>{kind}</span>
+  </div>
+  <h3><a href={`/services/${slug}`}>{service.name}</a></h3>
+  {service.tagLine && <p class="muted" style="margin-top: -0.5rem;">{service.tagLine}</p>}
+  <p class="meta">
+    {price.value && <strong>{formatPrice(price.value, price.currency)}</strong>}
+    {duration && <span class="muted"> · {formatDuration(duration)}</span>}
+  </p>
+  <a class="btn secondary" href={`/services/${slug}`}>View & book</a>
+</article>
+
+<style>
+  .service-card h3 a { text-decoration: none; }
+  .service-card h3 a:hover { text-decoration: underline; }
+  .meta { margin: 0.5rem 0 1rem; }
+</style>

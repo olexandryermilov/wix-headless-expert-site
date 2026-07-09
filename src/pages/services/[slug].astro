@@ -1,0 +1,99 @@
+---
+import { WIX_APPS } from '@wix/essentials';
+import { SEO } from '@wix/seo/components';
+import { loadSEOTagsServiceConfig } from '@wix/seo/services';
+import { seoTags } from '@wix/seo';
+import Layout from '../../layouts/Layout.astro';
+import BookingWidget from '../../components/BookingWidget';
+import { getServiceBySlug, serviceDuration, servicePrice } from '../../lib/bookings';
+import { formatPrice, formatDuration } from '../../lib/format';
+import { site } from '../../config/site';
+
+export const wixMetadata = {
+  appDefId: WIX_APPS.bookings.id,
+  pageIdentifier: WIX_APPS.bookings.servicePageMetadata.pageIdentifier,
+  identifiers: {
+    slug: WIX_APPS.bookings.servicePageMetadata.identifiers.slug,
+  },
+};
+
+const slug = Astro.params.slug!;
+
+const [service, seoTagsServiceConfig] = await Promise.all([
+  getServiceBySlug(slug).catch((e) => {
+    console.error('failed to load service', e);
+    return null;
+  }),
+  loadSEOTagsServiceConfig({
+    pageUrl: Astro.url.href,
+    itemType: seoTags.ItemType.BOOKINGS_SERVICE,
+    itemData: { slug },
+  }).catch(() => null),
+]);
+
+if (!service) {
+  return new Response(null, { status: 404 });
+}
+
+const duration = serviceDuration(service);
+const price = servicePrice(service);
+const pillar = site.pillars.find((p) => service.name?.toLowerCase().includes(p.key));
+const accent = pillar?.accent ?? 'var(--accent-2)';
+const kind = service.type === 'CLASS' ? 'Group workshop' : '1-on-1 session';
+const staff = service.staffMemberDetails?.staffMembers ?? [];
+
+const serviceJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: service.name,
+  description: service.description,
+  provider: { '@type': 'Person', name: site.name },
+  ...(price.value ? { offers: { '@type': 'Offer', price: price.value, priceCurrency: price.currency ?? 'USD' } } : {}),
+};
+---
+
+<Layout>
+  {seoTagsServiceConfig && <SEO.Tags seoTagsServiceConfig={seoTagsServiceConfig} slot="seo-tags" />}
+  <script type="application/ld+json" set:html={JSON.stringify(serviceJsonLd)} is:inline />
+
+  <section class="section">
+    <div class="container detail" style={`--block-accent: ${accent}`}>
+      <a href="/services" class="muted back">&larr; All services</a>
+
+      <div class="themed-block" style="min-height: 140px; margin: 1rem 0 1.5rem;">{kind}</div>
+
+      <h1>{service.name}</h1>
+      {service.tagLine && <p class="muted" style="font-size: 1.1rem; margin-top: -0.5rem;">{service.tagLine}</p>}
+
+      <p class="meta">
+        {price.value && <strong style="font-size: 1.2rem;">{formatPrice(price.value, price.currency)}</strong>}
+        {duration && <span class="muted"> · {formatDuration(duration)}</span>}
+        {staff.length > 0 && <span class="muted"> · with {staff.map((m) => m.name).join(', ')}</span>}
+      </p>
+
+      {service.description && <p class="description">{service.description}</p>}
+
+      <div class="card" style="margin-top: 2rem;">
+        <h2 style="font-size: 1.25rem;">Book your spot</h2>
+        <BookingWidget
+          client:only="react"
+          serviceId={service._id!}
+          serviceType={service.type === 'CLASS' ? 'CLASS' : 'APPOINTMENT'}
+          formId={service.form?._id ?? null}
+          paymentOptions={{
+            online: service.payment?.options?.online ?? true,
+            inPerson: service.payment?.options?.inPerson ?? false,
+          }}
+        />
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .detail { max-width: 760px; }
+  .back { text-decoration: none; }
+  .back:hover { text-decoration: underline; }
+  .meta { margin: 1rem 0; }
+  .description { white-space: pre-line; }
+</style>

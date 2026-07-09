@@ -1,0 +1,95 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ServiceCard from '../components/ServiceCard.astro';
+import { site } from '../config/site';
+import { listServices } from '../lib/bookings';
+import { items } from '@wix/data';
+
+// SSR reads are guarded — a backend hiccup renders a degraded page, not a 500
+let servicesList: Awaited<ReturnType<typeof listServices>> = [];
+try {
+  servicesList = await listServices();
+} catch (e) {
+  console.error('failed to load services', e);
+}
+
+type Testimonial = { _id: string; authorName?: string; authorRole?: string; company?: string; quote?: string };
+let testimonials: Testimonial[] = [];
+try {
+  const { items: rows } = await items.query('testimonials').ascending('order').limit(12).find();
+  testimonials = rows as Testimonial[];
+} catch (e) {
+  console.error('failed to load testimonials', e);
+}
+---
+
+<Layout>
+  <section class="section hero">
+    <div class="container">
+      <p class="pill">Workshops · Consulting · Hands-on help</p>
+      <h1>{site.title}</h1>
+      <p class="muted lead">{site.description}</p>
+      <div class="hero-actions">
+        <a class="btn" href="/services">Book a session</a>
+        <a class="btn secondary" href="/contact">Get in touch</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="container">
+      <h2>What I work with</h2>
+      <div class="grid grid-3">
+        {site.pillars.map((p) => (
+          <div class="card" style={`--block-accent: ${p.accent}`}>
+            <div class="themed-block" style="min-height: 72px; margin-bottom: 1rem;">{p.name}</div>
+            <p class="muted" style="margin-bottom: 0;">{p.blurb}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="container">
+      <h2>Workshops & consulting</h2>
+      {servicesList.length === 0 ? (
+        <p class="muted">Services are loading slowly right now — see the <a href="/services">services page</a>.</p>
+      ) : (
+        <div class="grid grid-2">
+          {servicesList.map((s) => <ServiceCard service={s} />)}
+        </div>
+      )}
+      <p style="margin-top: 1.5rem;">
+        <span class="muted">Need something custom or a formal invoice? </span>
+        <a href="/invoice">Request an invoice</a>
+      </p>
+    </div>
+  </section>
+
+  {testimonials.length > 0 && (
+    <section class="section-tight">
+      <div class="container">
+        <h2>What people say</h2>
+        <div class="grid grid-3">
+          {testimonials.map((t) => (
+            <figure class="card" style="margin: 0;">
+              <blockquote style="margin: 0 0 1rem; font-style: italic;">“{t.quote}”</blockquote>
+              <figcaption class="muted">
+                <strong style="color: var(--text);">{t.authorName}</strong>
+                {t.authorRole && <span> · {t.authorRole}</span>}
+                {t.company && <span>, {t.company}</span>}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+</Layout>
+
+<style>
+  .hero { padding-top: 5.5rem; }
+  .lead { font-size: 1.15rem; max-width: 640px; }
+  .hero-actions { display: flex; gap: 0.75rem; margin-top: 1.75rem; flex-wrap: wrap; }
+</style>

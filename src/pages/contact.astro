@@ -1,0 +1,72 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { site } from '../config/site';
+import backend from '../config/wix-backend.json';
+
+// the form renders the seeded schema: input name = field target
+const fields = backend.contactForm.fields;
+---
+
+<Layout>
+  <section class="section">
+    <div class="container" style="max-width: 640px;">
+      <h1>Contact</h1>
+      <p class="muted">
+        Questions about a workshop, a consulting engagement, or anything Claude / Wix / Base44 —
+        send a message and I'll get back to you. You can also email
+        <a href={`mailto:${site.email}`}>{site.email}</a>.
+      </p>
+
+      <form id="contact-form" class="card" style="margin-top: 1.5rem;">
+        {fields.map((f) => (
+          <div class="field">
+            <label for={`c-${f.target}`}>{f.label}{f.required ? ' *' : ''}</label>
+            {f.target === 'message' ? (
+              <textarea id={`c-${f.target}`} name={f.target} rows="6" required={f.required} />
+            ) : (
+              <input
+                id={`c-${f.target}`}
+                name={f.target}
+                type={f.target === 'email' ? 'email' : 'text'}
+                required={f.required}
+              />
+            )}
+          </div>
+        ))}
+        <button class="btn" type="submit">Send</button>
+        <div id="contact-result" style="margin-top: 1rem;"></div>
+      </form>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement;
+  const result = document.getElementById('contact-result') as HTMLDivElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = form.querySelector('button[type=submit]') as HTMLButtonElement;
+    button.disabled = true;
+    result.innerHTML = '';
+    try {
+      const data = Object.fromEntries(new FormData(form)); // keys already = targets
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        form.reset();
+        result.innerHTML = '<div class="notice ok">Thanks! Your message is in — I\'ll reply soon.</div>';
+      } else {
+        result.innerHTML = `<div class="notice err">${body.error ?? 'Something went wrong — please try again.'}</div>`;
+      }
+    } catch {
+      result.innerHTML = '<div class="notice err">Network error — please try again.</div>';
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>

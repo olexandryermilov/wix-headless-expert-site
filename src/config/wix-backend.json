@@ -1,0 +1,49 @@
+{
+  "contactForm": {
+    "formId": "7a42292c-d80a-4a71-8c19-1180b9bf9469",
+    "fields": [
+      {
+        "target": "first_name",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "target": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "target": "message",
+        "label": "Message",
+        "required": true
+      }
+    ]
+  },
+  "collections": {
+    "testimonials": {
+      "collectionId": "testimonials",
+      "fieldKeys": [
+        "authorName",
+        "authorRole",
+        "company",
+        "quote",
+        "order"
+      ]
+    },
+    "experience": {
+      "collectionId": "experience",
+      "fieldKeys": [
+        "title",
+        "organization",
+        "period",
+        "description",
+        "tags",
+        "order"
+      ]
+    }
+  },
+  "bookingsCategories": {
+    "Workshops": "e9207af3-0817-4557-9dc4-9707c3766ddf",
+    "Consulting": "b31b40f1-5572-49b1-8773-b83f8a65f11f"
+  }
+}

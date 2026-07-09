@@ -1,0 +1,16 @@
+---
+import Layout from '../layouts/Layout.astro';
+import BookingStatus from '../components/BookingStatus';
+---
+
+<Layout>
+  <section class="section">
+    <div class="container" style="max-width: 640px;">
+      <h1>Your booking</h1>
+      <BookingStatus client:only="react" />
+      <p style="margin-top: 2rem;">
+        <a class="btn secondary" href="/services">Back to services</a>
+      </p>
+    </div>
+  </section>
+</Layout>

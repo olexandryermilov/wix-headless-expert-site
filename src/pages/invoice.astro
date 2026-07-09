@@ -1,0 +1,99 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { invoiceOfferings } from '../config/site';
+import { formatPrice } from '../lib/format';
+---
+
+<Layout>
+  <section class="section">
+    <div class="container" style="max-width: 720px;">
+      <h1>Request an invoice</h1>
+      <p class="muted">
+        Pick an engagement and I'll issue an invoice you can pay online right away —
+        it lands in your inbox and opens a secure Wix payment page.
+      </p>
+
+      <form id="invoice-form" style="margin-top: 1.5rem;">
+        <div class="grid" style="gap: 0.9rem;">
+          {invoiceOfferings.map((o, i) => (
+            <label class="card offering">
+              <input type="radio" name="offeringId" value={o.id} required checked={i === 0} />
+              <span class="offering-body">
+                <span class="offering-head">
+                  <strong>{o.name}</strong>
+                  <strong>{formatPrice(o.price, o.currency)}</strong>
+                </span>
+                <span class="muted">{o.description}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <div class="card" style="margin-top: 1.25rem;">
+          <div class="field">
+            <label for="inv-name">Your name *</label>
+            <input id="inv-name" name="name" type="text" required minlength="2" />
+          </div>
+          <div class="field">
+            <label for="inv-email">Email (the invoice goes here) *</label>
+            <input id="inv-email" name="email" type="email" required />
+          </div>
+          <div class="field">
+            <label for="inv-note">Note (optional)</label>
+            <textarea id="inv-note" name="note" rows="3" maxlength="300" placeholder="Anything I should know — topic, team size, timeline…"></textarea>
+          </div>
+          <button class="btn" type="submit">Issue invoice</button>
+          <div id="invoice-result" style="margin-top: 1rem;"></div>
+        </div>
+      </form>
+
+      <p class="muted" style="font-size: 0.9rem; margin-top: 1.5rem;">
+        Workshops and consultancy hours with fixed time slots are booked and paid on the
+        <a href="/services">services page</a> instead.
+      </p>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const form = document.getElementById('invoice-form') as HTMLFormElement;
+  const result = document.getElementById('invoice-result') as HTMLDivElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = form.querySelector('button[type=submit]') as HTMLButtonElement;
+    button.disabled = true;
+    result.innerHTML = '<div class="notice">Issuing your invoice…</div>';
+    try {
+      const data = Object.fromEntries(new FormData(form));
+      const res = await fetch('/api/invoice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.url) {
+        const num = body.invoiceNumber ? `Invoice ${body.invoiceNumber}` : 'Invoice';
+        result.innerHTML = `<div class="notice ok">
+          ${num} issued${body.sent ? ' and emailed to you' : ''}.
+          <a href="${body.url}" target="_blank" rel="noopener noreferrer">View & pay it now &rarr;</a>
+        </div>`;
+        form.reset();
+      } else {
+        result.innerHTML = `<div class="notice err">${body.error ?? 'Something went wrong — please try again.'}</div>`;
+      }
+    } catch {
+      result.innerHTML = '<div class="notice err">Network error — please try again.</div>';
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .offering { display: flex; gap: 0.9rem; cursor: pointer; align-items: flex-start; }
+  .offering input { width: auto; margin-top: 0.3rem; accent-color: var(--accent-2); }
+  .offering-body { display: block; flex: 1; }
+  .offering-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
+  .offering:has(input:checked) { border-color: var(--text-muted); }
+</style>

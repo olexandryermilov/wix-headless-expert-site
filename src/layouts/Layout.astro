@@ -1,0 +1,188 @@
+---
+import { site } from '../config/site';
+
+// main pages get their SEO tags injected automatically by wix; item pages
+// fill the named seo-tags slot below. no fallback <title> here on purpose.
+const nav = [
+  { href: '/services', label: 'Services' },
+  { href: '/about', label: 'About' },
+  { href: '/invoice', label: 'Invoice' },
+  { href: '/contact', label: 'Contact' },
+];
+const path = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <slot name="seo-tags" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/" class="brand">{site.name}</a>
+        <nav>
+          {nav.map((item) => (
+            <a href={item.href} class:list={['nav-link', { active: path.startsWith(item.href) }]}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <div class="brand">{site.name}</div>
+          <p class="muted">{site.tagline}</p>
+        </div>
+        <div class="footer-links">
+          {site.socials.map((s) => (
+            <a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>
+          ))}
+          <a href={`mailto:${site.email}`}>Email</a>
+        </div>
+      </div>
+      <div class="container footer-meta">
+        <span class="muted">
+          Built on <a href="https://www.wix.com/studio/development/headless" target="_blank" rel="noopener noreferrer">Wix Headless</a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #0b0d12;
+    --bg-raised: #12151d;
+    --bg-card: #161a24;
+    --border: #262c3a;
+    --text: #e8eaf0;
+    --text-muted: #9aa3b5;
+    --accent-1: #d97757; /* claude terracotta */
+    --accent-2: #4c8bf5; /* wix blue */
+    --accent-3: #34c78a; /* base44 green */
+    --radius: 12px;
+    --container: 1080px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { max-width: var(--container); margin: 0 auto; padding: 0 1.25rem; }
+
+  a { color: inherit; }
+  .muted { color: var(--text-muted); }
+
+  h1, h2, h3 { line-height: 1.2; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(2rem, 5vw, 3.25rem); margin: 0 0 1rem; }
+  h2 { font-size: clamp(1.4rem, 3vw, 2rem); margin: 0 0 1rem; }
+
+  /* header */
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { font-weight: 700; text-decoration: none; font-size: 1.05rem; }
+  .site-header nav { display: flex; gap: 0.25rem; }
+  .nav-link {
+    text-decoration: none; color: var(--text-muted);
+    padding: 0.4rem 0.75rem; border-radius: 8px; font-size: 0.95rem;
+  }
+  .nav-link:hover { color: var(--text); background: var(--bg-raised); }
+  .nav-link.active { color: var(--text); }
+
+  main { min-height: 60vh; }
+
+  /* sections & cards */
+  .section { padding: 4rem 0; }
+  .section-tight { padding: 2.5rem 0; }
+  .grid { display: grid; gap: 1.25rem; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 860px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+  .card h3 { margin-top: 0; }
+
+  /* themed block — the image-slot fallback (imagery is off by default) */
+  .themed-block {
+    border-radius: var(--radius);
+    min-height: 120px;
+    background:
+      radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--block-accent, var(--accent-2)) 35%, transparent), transparent 60%),
+      var(--bg-raised);
+    border: 1px solid var(--border);
+    display: flex; align-items: flex-end; padding: 1rem;
+    font-weight: 600; letter-spacing: 0.02em;
+  }
+
+  /* buttons & forms */
+  .btn {
+    display: inline-block;
+    background: var(--text); color: var(--bg);
+    border: none; border-radius: 10px;
+    padding: 0.7rem 1.3rem; font-size: 1rem; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn.secondary:hover { background: var(--bg-raised); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  label { display: block; font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.35rem; }
+  input, textarea, select {
+    width: 100%; padding: 0.65rem 0.8rem;
+    background: var(--bg-raised); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 1rem; font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-2); outline-offset: 1px; border-color: transparent; }
+  .field { margin-bottom: 1.1rem; }
+
+  .notice { border-radius: 10px; padding: 0.9rem 1.1rem; border: 1px solid var(--border); }
+  .notice.ok { border-color: color-mix(in srgb, var(--accent-3) 50%, var(--border)); background: color-mix(in srgb, var(--accent-3) 10%, transparent); }
+  .notice.err { border-color: color-mix(in srgb, #e5534b 50%, var(--border)); background: color-mix(in srgb, #e5534b 10%, transparent); }
+
+  .pill {
+    display: inline-block; font-size: 0.78rem; font-weight: 600;
+    padding: 0.15rem 0.6rem; border-radius: 999px;
+    background: var(--bg-raised); border: 1px solid var(--border); color: var(--text-muted);
+  }
+
+  /* footer */
+  .site-footer { border-top: 1px solid var(--border); margin-top: 4rem; padding: 2.5rem 0 1.5rem; }
+  .footer-inner { display: flex; justify-content: space-between; gap: 2rem; flex-wrap: wrap; }
+  .footer-links { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+  .footer-links a { color: var(--text-muted); text-decoration: none; }
+  .footer-links a:hover { color: var(--text); }
+  .footer-meta { margin-top: 1.5rem; font-size: 0.85rem; }
+  .footer-meta a { color: var(--text-muted); }
+</style>

@@ -1,0 +1,86 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { site } from '../config/site';
+import { items } from '@wix/data';
+
+type Experience = {
+  _id: string;
+  title?: string;
+  organization?: string;
+  period?: string;
+  description?: string;
+  tags?: string[];
+};
+
+let experience: Experience[] = [];
+try {
+  const { items: rows } = await items.query('experience').ascending('order').limit(50).find();
+  experience = rows as Experience[];
+} catch (e) {
+  console.error('failed to load experience', e);
+}
+
+const tagAccent: Record<string, string> = {
+  claude: 'var(--accent-1)',
+  wix: 'var(--accent-2)',
+  base44: 'var(--accent-3)',
+};
+---
+
+<Layout>
+  <section class="section">
+    <div class="container" style="max-width: 760px;">
+      <h1>About</h1>
+      <p class="lead">{site.aboutLead}</p>
+
+      <div class="socials">
+        {site.socials.map((s) => (
+          <a class="btn secondary" href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>
+        ))}
+        <a class="btn secondary" href={`mailto:${site.email}`}>Email me</a>
+      </div>
+
+      <h2 style="margin-top: 3rem;">Experience</h2>
+      {experience.length === 0 ? (
+        <p class="muted">Experience entries are loading slowly right now — try refreshing.</p>
+      ) : (
+        <div class="timeline">
+          {experience.map((x) => (
+            <div class="card entry">
+              <div class="entry-head">
+                <h3 style="margin: 0;">{x.title}</h3>
+                <span class="muted">{x.period}</span>
+              </div>
+              <div class="muted" style="margin-bottom: 0.5rem;">{x.organization}</div>
+              {x.description && <p style="margin: 0 0 0.75rem;">{x.description}</p>}
+              {x.tags && x.tags.length > 0 && (
+                <div class="tags">
+                  {x.tags.map((t) => (
+                    <span class="pill" style={`border-color: ${tagAccent[t] ?? 'var(--border)'};`}>{t}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div class="card" style="margin-top: 3rem;">
+        <h3>Want to work together?</h3>
+        <p class="muted">Book a consultancy hour or a workshop, or drop me a message.</p>
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <a class="btn" href="/services">Book a session</a>
+          <a class="btn secondary" href="/contact">Contact</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .lead { font-size: 1.15rem; }
+  .socials { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.25rem; }
+  .timeline { display: grid; gap: 1rem; }
+  .entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+</style>
